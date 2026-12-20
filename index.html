@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Telco Churn Predictor — Random Forest Ensemble</title>
+  <style>
+    :root { --primary: #0F4C5C; --accent: #D95D39; --bg: #F8FAFC; --card: #FFFFFF; --border: #E2E8F0; --text: #1E293B; --muted: #64748B; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.55; }
+    header { background: var(--primary); color: #fff; padding: 28px 20px; }
+    .wrap { max-width: 1020px; margin: 0 auto; padding: 0 20px; }
+    header h1 { margin: 0 0 6px; font-size: 1.7rem; }
+    header p { margin: 0; opacity: 0.9; font-size: 0.96rem; }
+    main { padding: 24px 0 48px; }
+    .grid { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 20px; }
+    @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 20px; }
+    .card h2 { margin: 0 0 14px; font-size: 1.15rem; color: var(--primary); border-bottom: 2px solid #E8F1F2; padding-bottom: 6px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    label { display: flex; flex-direction: column; font-size: 0.85rem; font-weight: 600; color: var(--text); gap: 4px; }
+    input, select { padding: 8px 10px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 0.92rem; }
+    button { margin-top: 16px; width: 100%; background: var(--primary); color: #fff; border: none; padding: 11px 16px; border-radius: 7px; font-size: 1rem; font-weight: 600; cursor: pointer; }
+    button:hover { background: #0B3A47; }
+    .result { margin-top: 16px; padding: 14px; border-radius: 8px; background: #F1F5F9; border-left: 4px solid var(--primary); display: none; }
+    .result.high { border-left-color: var(--accent); background: #FEF2F2; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .kpi { background: #F8FAFC; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+    .kpi .val { font-size: 1.3rem; font-weight: 700; color: var(--primary); }
+    .kpi .lbl { font-size: 0.78rem; color: var(--muted); }
+    .bar-row { margin-bottom: 9px; }
+    .bar-top { display: flex; justify-content: space-between; font-size: 0.84rem; margin-bottom: 3px; }
+    .bar-track { background: #E2E8F0; border-radius: 99px; height: 9px; overflow: hidden; }
+    .bar-fill { background: var(--primary); height: 100%; border-radius: 99px; }
+    .bar-fill.top { background: var(--accent); }
+    .disclaimer { font-size: 0.84rem; color: var(--muted); background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px; padding: 12px 14px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>Telco Customer Churn Classifier</h1>
+      <p>AI Minor Project 4 — Regularized &amp; Class-Balanced Random Forest Ensemble (n_estimators=300, max_depth=8)</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="grid">
+      <section class="card">
+        <h2>Customer Profile Prediction Interface</h2>
+        <form id="churnForm">
+          <div class="form-grid">
+            <label>Contract Type
+              <select name="Contract">
+                <option value="Month-to-month" selected>Month-to-month</option>
+                <option value="One year">One year</option>
+                <option value="Two year">Two year</option>
+              </select>
+            </label>
+            <label>Tenure (Months)
+              <input type="number" name="tenure" min="0" max="72" value="6" required />
+            </label>
+            <label>Monthly Charges ($)
+              <input type="number" name="MonthlyCharges" step="0.05" min="18" max="150" value="84.50" required />
+            </label>
+            <label>Total Charges ($)
+              <input type="number" name="TotalCharges" step="0.05" min="0" max="10000" value="507.00" required />
+            </label>
+            <label>Internet Service
+              <select name="InternetService">
+                <option value="Fiber optic" selected>Fiber optic</option>
+                <option value="DSL">DSL</option>
+                <option value="No">No</option>
+              </select>
+            </label>
+            <label>Payment Method
+              <select name="PaymentMethod">
+                <option value="Electronic check" selected>Electronic check</option>
+                <option value="Mailed check">Mailed check</option>
+                <option value="Bank transfer (automatic)">Bank transfer (automatic)</option>
+                <option value="Credit card (automatic)">Credit card (automatic)</option>
+              </select>
+            </label>
+            <label>Online Security
+              <select name="OnlineSecurity">
+                <option value="No" selected>No</option>
+                <option value="Yes">Yes</option>
+                <option value="No internet service">No internet service</option>
+              </select>
+            </label>
+            <label>Tech Support
+              <select name="TechSupport">
+                <option value="No" selected>No</option>
+                <option value="Yes">Yes</option>
+                <option value="No internet service">No internet service</option>
+              </select>
+            </label>
+            <label>Senior Citizen
+              <select name="SeniorCitizen">
+                <option value="0" selected>No (0)</option>
+                <option value="1">Yes (1)</option>
+              </select>
+            </label>
+            <label>Paperless Billing
+              <select name="PaperlessBilling">
+                <option value="Yes" selected>Yes</option>
+                <option value="No">No</option>
+              </select>
+            </label>
+          </div>
+          <button type="submit">Predict Churn Risk</button>
+        </form>
+        <div id="resultBox" class="result"></div>
+      </section>
+
+      <aside>
+        <div class="card">
+          <h2>Verified Model Performance (n=1,405)</h2>
+          <div class="kpi-grid">
+            <div class="kpi"><div class="val">0.8427</div><div class="lbl">ROC-AUC Score</div></div>
+            <div class="kpi"><div class="val">78.76%</div><div class="lbl">Recall (Churn)</div></div>
+            <div class="kpi"><div class="val">0.6267</div><div class="lbl">F1-Score (Churn)</div></div>
+            <div class="kpi"><div class="val">75.16%</div><div class="lbl">Test Accuracy</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Top Predictive Features (Gini)</h2>
+          <div id="fiBars"></div>
+          <p style="font-size:0.78rem;color:var(--muted);margin:10px 0 0;">Feature importance reflects predictive contribution to tree splits, not causal effect.</p>
+        </div>
+
+        <div class="card">
+          <h2>Dataset Information</h2>
+          <p style="font-size:0.86rem;margin:0;"><strong>Kaggle Telco Customer Churn</strong> (7,043 raw / 7,021 unique rows, 19 features, 26.54% churn rate). Trained with leakage-free <code>ColumnTransformer</code> and stratified 80:20 split.</p>
+        </div>
+      </aside>
+    </div>
+
+    <div class="disclaimer">
+      <strong>Prediction Limitation Disclaimer:</strong> This academic demonstration estimates churn propensity from static subscription attributes in the historical IBM/Kaggle Telco dataset. Real-world retention decisions should incorporate live behavioral telemetry, cost-sensitive threshold tuning, and human review.
+    </div>
+  </main>
+
+  <script>
+    const features = [
+      ["Contract: Month-to-month", 17.52, true],
+      ["Tenure (Months)", 11.46, true],
+      ["Total Charges ($)", 8.87, true],
+      ["Contract: Two year", 7.83, false],
+      ["Online Security: No", 6.78, false],
+      ["Tech Support: No", 5.99, false],
+      ["Monthly Charges ($)", 5.83, false],
+      ["Internet: Fiber optic", 5.81, false]
+    ];
+    const fiContainer = document.getElementById("fiBars");
+    features.forEach(([name, pct, isTop]) => {
+      const width = Math.min(100, (pct / 18) * 100).toFixed(1);
+      fiContainer.innerHTML += `<div class="bar-row"><div class="bar-top"><span>${name}</span><strong>${pct.toFixed(2)}%</strong></div><div class="bar-track"><div class="bar-fill ${isTop ? 'top' : ''}" style="width:${width}%"></div></div></div>`;
+    });
+
+    document.getElementById("churnForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const payload = Object.fromEntries(fd.entries());
+      const box = document.getElementById("resultBox");
+      box.style.display = "block";
+      box.className = "result";
+      box.innerHTML = "Running Random Forest inference...";
+      try {
+        const res = await fetch("/api/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Prediction error");
+        if (data.prediction === "Churn") box.classList.add("high");
+        box.innerHTML = `<strong>Predicted Class:</strong> ${data.prediction} (${data.risk_tier})<br/><strong>Estimated Churn Probability:</strong> ${data.churn_probability}%`;
+      } catch (err) {
+        box.innerHTML = `<strong>Backend API Note:</strong> Live serverless inference requires deploying <code>webapp/</code> to Vercel (<code>/api/predict</code>). Error: ${err.message}`;
+      }
+    });
+  </script>
+</body>
+</html>
